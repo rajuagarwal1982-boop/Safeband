@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3EADC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SafeBand">
+<title>SafeBand</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F3EADC;
+    --surface: #FFFFFF;
+    --surface-2: #EFE1CC;
+    --surface-3: #E3CFAF;
+    --text: #3E2C21;
+    --text-muted: #8C7660;
+    --brown: #6E4B32;
+    --brown-dark: #4A3220;
+    --signal: #D6392C;
+    --signal-dim: #F1D2C9;
+    --divider: rgba(62,44,33,0.13);
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); font-family:var(--body); color:var(--text); height:100%; overscroll-behavior:none;}
+
+  .icon{width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; display:block;}
+  .icon-sm{width:15px; height:15px;}
+  .icon-lg{width:22px; height:22px;}
+
+  .stage{ display:flex; align-items:flex-start; justify-content:center; min-height:100vh; min-height:100dvh; background:var(--bg); }
+
+  .phone{
+    width:100%; max-width:100%;
+    background:var(--bg);
+    position:relative; display:flex; flex-direction:column;
+    height:100vh; height:100dvh;
+    padding-top:env(safe-area-inset-top);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+
+  /* Only on wider screens (desktop) do we show a contained device-style preview card. */
+  @media (min-width:560px){
+    .stage{ padding:24px 12px; }
+    .phone{
+      width:390px; height:860px; max-height:92vh;
+      border-radius:38px; overflow:hidden;
+      box-shadow: 0 30px 80px rgba(74,50,32,0.28), 0 0 0 1px rgba(110,75,50,0.12);
+      padding-top:0; padding-bottom:0;
+    }
+  }
+
+  .screen{ flex:1; overflow-y:auto; padding: 16px 22px 104px; scrollbar-width:none; -webkit-overflow-scrolling:touch;}
+  .screen::-webkit-scrollbar{display:none;}
+
+  .app-header{ display:flex; align-items:center; justify-content:space-between; margin: 6px 0 20px; }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .brand-mark{ width:30px; height:30px; border-radius:9px; background: linear-gradient(135deg, var(--brown), var(--brown-dark)); display:flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:700; font-size:14px; color:#fff; }
+  .brand-name{ font-family:var(--display); font-weight:600; font-size:17px; letter-spacing:0.01em; }
+  .status-pill{ display:flex; align-items:center; gap:6px; background:var(--surface); border:1px solid var(--divider); padding:6px 12px; border-radius:999px; font-size:11.5px; color:var(--brown); font-weight:600; }
+  .status-dot{width:6px;height:6px;border-radius:50%; background:var(--brown); box-shadow:0 0 0 3px rgba(110,75,50,0.16);}
+
+  h1.page-title{ font-family:var(--display); font-size:22px; font-weight:600; margin:2px 0 4px; }
+  p.page-sub{color:var(--text-muted); font-size:13.5px; margin:0 0 20px; line-height:1.5;}
+  .section-label{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; color:var(--text-muted); margin: 20px 4px 9px;}
+
+  .sos-wrap{ display:flex; flex-direction:column; align-items:center; padding: 14px 0 4px; }
+  .sos-ring-field{ position:relative; width:220px; height:220px; display:flex; align-items:center; justify-content:center; margin-bottom: 14px; }
+  .sos-ambient{ position:absolute; inset:0; border-radius:50%; border:1px solid rgba(214,57,44,0.2); pointer-events:none; }
+  .sos-ambient.two{inset:-16px; border-color:rgba(214,57,44,0.1);}
+  .progress-ring{ position:absolute; inset:0; transform:rotate(-90deg); pointer-events:none; }
+  .progress-ring circle{ fill:none; stroke-width:5; }
+  .progress-track{stroke: rgba(62,44,33,0.08);}
+  .progress-fill{ stroke: var(--signal); stroke-linecap:round; stroke-dasharray: 634; stroke-dashoffset: 634; transition: stroke-dashoffset 0.05s linear; }
+  .sos-btn{ position:relative; z-index:2; width:168px; height:168px; border-radius:50%; background: radial-gradient(circle at 32% 28%, #ea5647, var(--signal) 55%, #a4291e 100%); border:none; color:#fff; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; box-shadow: 0 18px 40px rgba(214,57,44,0.35), inset 0 2px 4px rgba(255,255,255,0.25); font-family:var(--display); user-select:none; transition: transform 0.15s ease; }
+  .sos-btn:active{transform:scale(0.97);}
+  .sos-btn .sos-label{font-size:23px; font-weight:700; letter-spacing:0.03em;}
+  .sos-btn .sos-hint{font-size:10.5px; font-weight:500; opacity:0.9; letter-spacing:0.01em;}
+
+  .hold-caption{ text-align:center; color:var(--text-muted); font-size:12.5px; margin-bottom:14px; min-height:32px; padding:0 20px; line-height:1.4;}
+
+  .silent-row{display:flex; align-items:center; gap:10px; margin-bottom:16px; padding:10px 12px; background:var(--surface); border:1px solid var(--divider); border-radius:13px;}
+  .silent-label{font-size:12px; color:var(--text-muted); flex:1; line-height:1.35;}
+  .switch{position:relative; width:38px; height:21px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0; position:absolute;}
+  .switch-slider{position:absolute; inset:0; background:var(--surface-3); border-radius:999px; transition:0.2s; cursor:pointer;}
+  .switch-slider:before{content:""; position:absolute; width:15px; height:15px; left:3px; top:3px; background:#fff; border-radius:50%; transition:0.2s; box-shadow:0 1px 3px rgba(0,0,0,0.25);}
+  .switch input:checked + .switch-slider{background:var(--brown);}
+  .switch input:checked + .switch-slider:before{transform:translateX(17px);}
+
+  .indicator-row{ display:flex; gap:10px; margin-bottom:8px; }
+  .indicator{ flex:1; background:var(--surface); border:1px solid var(--divider); border-radius:14px; padding:12px 10px; text-align:center; }
+  .indicator .ind-icon-wrap{display:flex; justify-content:center; margin-bottom:6px; color:var(--brown);}
+  .indicator .ind-label{font-size:10.5px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.04em;}
+  .indicator.on{border-color: rgba(214,57,44,0.45); background: var(--signal-dim);}
+  .indicator.on .ind-label{color:var(--signal);}
+  .indicator.on .ind-icon-wrap{color:var(--signal);}
+  .source-caption{text-align:center; font-size:11.5px; color:var(--text-muted); margin-bottom:20px; min-height:15px;}
+
+  .card{ background:var(--surface); border:1px solid var(--divider); border-radius:16px; padding:16px; margin-bottom:12px; }
+  .card-row{display:flex; align-items:center; justify-content:space-between;}
+  .card-title{font-size:13.5px; font-weight:600;}
+  .card-sub{font-size:12px; color:var(--text-muted); margin-top:2px;}
+  .chevron-icon{color:var(--text-muted); flex-shrink:0;}
+
+  .device-card-top{ display:flex; align-items:center; gap:12px; }
+  .device-icon{ width:42px; height:42px; border-radius:12px; background:var(--surface-2); display:flex; align-items:center; justify-content:center; color:var(--brown-dark); flex-shrink:0; }
+
+  .mini-btn{ padding:8px 12px; border-radius:10px; border:1px solid var(--divider); background:var(--surface-2); color:var(--brown-dark); font-weight:600; font-size:11.5px; cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:6px; text-decoration:none; }
+  .mini-btn.on{background:var(--brown); color:#fff; border-color:var(--brown);}
+
+  .watch-trigger{
+    margin-top:12px; width:100%; padding:11px; border-radius:12px; border:1px solid var(--divider);
+    background:var(--surface-2); color:var(--text-muted); font-weight:600; font-size:12.5px; cursor:not-allowed;
+    display:flex; align-items:center; justify-content:center; gap:8px; opacity:0.6;
+  }
+  .watch-trigger.ready{
+    cursor:pointer; opacity:1; background:var(--signal-dim); color:var(--signal); border-color:rgba(214,57,44,0.35);
+  }
+
+  .alert-banner{ display:none; background: linear-gradient(135deg, var(--signal-dim), #FBEDE9); border:1px solid rgba(214,57,44,0.4); border-radius:16px; padding:16px; margin-bottom:16px; }
+  .alert-banner.show{display:block;}
+  .alert-banner .a-title{color:var(--signal); font-family:var(--display); font-weight:700; font-size:15px; margin-bottom:4px; display:flex; align-items:center; gap:8px;}
+  .pulse-dot{width:8px;height:8px;border-radius:50%; background:var(--signal); animation: pulseDot 1.1s infinite;}
+  @keyframes pulseDot{0%,100%{opacity:1;}50%{opacity:0.25;}}
+  .alert-banner .a-sub{font-size:12.5px; color:var(--text-muted); line-height:1.5;}
+  .alert-actions{display:flex; gap:8px; margin-top:10px;}
+  .cancel-btn{ flex:1; padding:11px; border-radius:11px; border:1px solid var(--divider); background:var(--surface); color:var(--text); font-weight:600; font-size:12.5px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;}
+  .call-btn{ flex:1; padding:11px; border-radius:11px; border:none; background:var(--signal); color:#fff; font-weight:600; font-size:12.5px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;}
+  .whatsapp-btn{ flex:1; padding:11px; border-radius:11px; border:1px solid rgba(37,140,72,0.35); background:#E7F3EA; color:#1F7A3E; font-weight:600; font-size:12.5px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;}
+  .accuracy-good{color:#1F7A3E !important;}
+  .accuracy-fair{color:#B8860B !important;}
+  .accuracy-poor{color:var(--signal) !important;}
+
+  .contact-row{ display:flex; align-items:center; gap:12px; padding:13px 4px; border-bottom:1px solid var(--divider); }
+  .contact-row:last-child{border-bottom:none;}
+  .avatar{ width:42px; height:42px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:600; font-size:14px; color:#fff; }
+  .contact-name{font-size:14px; font-weight:600;}
+  .contact-rel{font-size:12px; color:var(--text-muted); margin-top:1px;}
+  .contact-meta{margin-left:auto; text-align:right; display:flex; align-items:center; gap:8px;}
+  .priority-tag{ font-size:10px; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--surface-2); color:var(--brown-dark); letter-spacing:0.03em;}
+  .priority-tag.primary{background:var(--signal-dim); color:var(--signal);}
+  .del-btn{background:none; border:none; color:var(--text-muted); cursor:pointer; padding:4px; display:flex;}
+  .add-btn{ width:100%; padding:13px; border-radius:13px; border:1.5px dashed var(--divider); background:transparent; color:var(--text-muted); font-weight:600; font-size:13px; cursor:pointer; margin-top:14px; display:flex; align-items:center; justify-content:center; gap:8px;}
+
+  .form-card{display:none; margin-top:14px;}
+  .form-card.show{display:block;}
+  .form-field{width:100%; padding:11px 12px; border-radius:11px; border:1px solid var(--divider); background:var(--surface); color:var(--text); font-size:13px; font-family:var(--body); margin-bottom:8px;}
+  .form-field:focus{outline:2px solid var(--brown); outline-offset:1px;}
+  .form-actions{display:flex; gap:8px; margin-top:4px;}
+
+  .chip-row{display:flex; gap:8px;}
+  .chip-min{flex:1; padding:9px 4px; border-radius:10px; border:1px solid var(--divider); background:var(--surface-2); color:var(--brown-dark); font-weight:600; font-size:12.5px; cursor:pointer;}
+  .chip-min.sel{background:var(--brown); color:#fff; border-color:var(--brown);}
+  .checkin-time{font-family:var(--display); font-size:34px; font-weight:700; color:var(--brown-dark); text-align:center; margin:6px 0 2px;}
+
+  .map-box{ width:100%; height:230px; border-radius:18px; overflow:hidden; position:relative; background: var(--surface-2); border:1px solid var(--divider); margin-bottom:14px; }
+  .map-box iframe{width:100%; height:100%; border:0; filter: sepia(18%) saturate(85%);}
+  .map-placeholder{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:20px; text-align:center; color:var(--brown-dark);}
+  .map-placeholder .mp-text{font-size:12.5px; color:var(--text-muted); line-height:1.5;}
+  .coords-chip{ position:absolute; bottom:12px; left:12px; right:12px; background:rgba(255,255,255,0.92); border:1px solid var(--divider); border-radius:12px; padding:9px 12px; font-size:11.5px; color:var(--text-muted); display:flex; justify-content:space-between; z-index:2;}
+  .coords-chip b{color:var(--text); font-weight:600;}
+  .action-row{display:flex; gap:10px; margin-bottom:16px;}
+  .btn{ padding:13px; border-radius:13px; border:none; font-weight:600; font-size:13px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; }
+  .btn-primary{background:var(--brown); color:#fff; flex:1;}
+  .btn-secondary{background:var(--surface); border:1px solid var(--divider); color:var(--text); flex:1;}
+
+  .history-item{ display:flex; gap:12px; padding:14px 0; border-bottom:1px solid var(--divider); }
+  .history-item:last-child{border-bottom:none;}
+  .h-icon{ width:36px; height:36px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+  .h-icon.sos{background:var(--signal-dim); color:var(--signal);}
+  .h-icon.test{background:var(--surface-2); color:var(--brown-dark);}
+  .h-title{font-size:13.5px; font-weight:600;}
+  .h-meta{font-size:11.5px; color:var(--text-muted); margin-top:2px;}
+  .h-status{margin-left:auto; font-size:11px; font-weight:700; color:var(--brown); align-self:center;}
+  .empty-state{text-align:center; padding:30px 10px; color:var(--text-muted); font-size:12.5px;}
+
+  .navbar{ position:absolute; bottom:0; left:0; right:0; background: rgba(255,255,255,0.9); backdrop-filter: blur(10px); border-top:1px solid var(--divider); display:flex; padding: 10px 8px calc(22px + env(safe-area-inset-bottom)); z-index:10;}
+  .nav-btn{ flex:1; background:none; border:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--text-muted); font-size:10.5px; font-weight:600; font-family:var(--body); padding:6px 0; border-radius:12px; }
+  .nav-btn.active{color:var(--brown-dark);}
+
+  .toast{ position:absolute; left:22px; right:22px; bottom:100px; background:var(--brown-dark); color:#fff; padding:12px 16px; border-radius:12px; font-size:12.5px; font-weight:500; box-shadow:0 10px 30px rgba(0,0,0,0.25); z-index:70; opacity:0; transform:translateY(8px); transition: all 0.25s ease; pointer-events:none; line-height:1.4;}
+  .toast.show{opacity:1; transform:translateY(0);}
+
+  .fakecall-overlay{position:absolute; inset:0; background: linear-gradient(180deg,#4A3220,#2A1C12); color:#fff; z-index:60; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:60px 30px 54px; text-align:center;}
+  .fakecall-overlay.hidden{display:none;}
+  .fc-top{display:flex; flex-direction:column; align-items:center; gap:4px;}
+  .fc-label{font-size:13px; opacity:0.65; letter-spacing:0.05em; text-transform:uppercase;}
+  .fc-avatar{width:92px; height:92px; border-radius:50%; background:rgba(255,255,255,0.12); display:flex; align-items:center; justify-content:center; margin:16px 0; color:#fff;}
+  .fc-avatar svg{width:40px; height:40px;}
+  .fc-name{font-family:var(--display); font-size:24px; font-weight:600;}
+  .fc-sub{font-size:13px; opacity:0.6; margin-top:4px;}
+  .fc-actions{display:flex; gap:56px;}
+  .fc-btn{width:60px; height:60px; border-radius:50%; border:none; display:flex; align-items:center; justify-content:center; cursor:pointer;}
+  .fc-btn svg{width:24px; height:24px; stroke:#fff;}
+  .fc-btn.decline{background:var(--signal); transform:rotate(133deg);}
+  .fc-btn.answer{background:var(--brown);}
+  .fc-btn-label{font-size:11px; margin-top:8px; opacity:0.7;}
+  .fc-btn-col{display:flex; flex-direction:column; align-items:center;}
+
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="phone">
+
+    <!-- HOME -->
+    <div class="screen" id="screen-home">
+      <div class="app-header">
+        <div class="brand"><div class="brand-mark">SB</div><div class="brand-name">SafeBand</div></div>
+        <div class="status-pill" id="statusPill"><span class="status-dot" id="statusDot"></span><span id="statusText">Setup needed</span></div>
+      </div>
+
+      <div class="alert-banner" id="alertBanner">
+        <div class="a-title"><span class="pulse-dot"></span>SOS Alert Active</div>
+        <div class="a-sub" id="alertSub">Preparing to notify your emergency contacts…</div>
+        <div class="alert-actions">
+          <button class="cancel-btn" onclick="cancelAlert()"><span data-icon="check" class="icon-sm"></span>I'm safe — cancel</button>
+        </div>
+        <div class="alert-actions">
+          <button class="cancel-btn" onclick="sendSmsToPrimary()"><span data-icon="send" class="icon-sm"></span>Text primary</button>
+          <button class="whatsapp-btn" onclick="sendWhatsAppToPrimary()"><span data-icon="whatsapp" class="icon-sm"></span>WhatsApp</button>
+        </div>
+        <div class="alert-actions">
+          <button class="call-btn" onclick="callPrimary()"><span data-icon="phone" class="icon-sm"></span>Call primary</button>
+        </div>
+      </div>
+
+      <div class="sos-wrap">
+        <div class="sos-ring-field">
+          <div class="sos-ambient"></div>
+          <div class="sos-ambient two"></div>
+          <svg class="progress-ring" width="220" height="220">
+            <circle class="progress-track" cx="110" cy="110" r="101"></circle>
+            <circle class="progress-fill" id="progressFill" cx="110" cy="110" r="101"></circle>
+          </svg>
+          <button class="sos-btn" id="sosBtn"><span class="sos-label">SOS</span><span class="sos-hint" id="sosHint">hold 3 sec · phone</span></button>
+        </div>
+        <div class="hold-caption" id="holdCaption">Press and hold to send an emergency alert from your phone</div>
+      </div>
+
+      <div class="silent-row">
+        <span class="silent-label">Silent SOS — send the alert without sound or vibration on this phone</span>
+        <label class="switch"><input type="checkbox" id="silentToggle" onchange="silentMode = this.checked; updateSilentHint();"><span class="switch-slider"></span></label>
+      </div>
+
+      <div class="indicator-row">
+        <div class="indicator" id="ind-buzzer"><div class="ind-icon-wrap" data-icon="speaker"></div><span class="ind-label">Buzzer</span></div>
+        <div class="indicator" id="ind-vibrate"><div class="ind-icon-wrap" data-icon="vibrate"></div><span class="ind-label">Vibration</span></div>
+        <div class="indicator" id="ind-led"><div class="ind-icon-wrap" data-icon="bulb"></div><span class="ind-label">LED</span></div>
+      </div>
+      <div class="source-caption" id="sourceCaption"></div>
+
+      <div class="card">
+        <div class="device-card-top">
+          <div class="device-icon" data-icon="watch"></div>
+          <div style="flex:1;">
+            <div class="card-row">
+              <div>
+                <div class="card-title" id="deviceTitle">Device not connected</div>
+                <div class="card-sub" id="deviceSub">Connect over WiFi to relay its SOS button</div>
+              </div>
+              <button class="mini-btn" id="btBtn" onclick="connectWifi()"><span data-icon="wifi" class="icon-sm"></span>Enable</button>
+            </div>
+            <button class="mini-btn" id="usbBtn" onclick="connectSerialUSB()" style="margin-top:8px; width:100%; justify-content:center;"><span data-icon="link" class="icon-sm"></span>Or connect via USB cable</button>
+          </div>
+        </div>
+        <button class="watch-trigger" id="watchTrigger" onclick="triggerFromWatch()">
+          <span data-icon="watch" class="icon-sm"></span>
+          <span id="watchTriggerLabel">Connect over WiFi (or USB) to enable the device button</span>
+        </button>
+      </div>
+
+      <div class="card device-card-top">
+        <div class="device-icon" data-icon="pin"></div>
+        <div style="flex:1;">
+          <div class="card-row">
+            <div>
+              <div class="card-title" id="locTitle">Location not enabled</div>
+              <div class="card-sub" id="locSub">Needed to share your position in an alert</div>
+            </div>
+            <button class="mini-btn" id="locBtn" onclick="enableLocation()"><span data-icon="pin" class="icon-sm"></span>Enable</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-row" onclick="showScreen('contacts')" style="cursor:pointer;">
+        <div><div class="card-title">Emergency contacts</div><div class="card-sub" id="contactCountText">No contacts added yet</div></div>
+        <span class="chevron-icon" data-icon="chevron"></span>
+      </div>
+
+      <div class="section-label">Safety tools</div>
+
+      <div class="card">
+        <div class="card-row">
+          <div>
+            <div class="card-title">Fake incoming call</div>
+            <div class="card-sub">Simulate a call to exit an uncomfortable situation</div>
+          </div>
+          <button class="mini-btn" onclick="triggerFakeCall()"><span data-icon="phone" class="icon-sm"></span>Ring</button>
+        </div>
+        <input class="form-field" id="fakeCallerNameInput" placeholder="Caller name shown (default: Mom)" style="margin-top:10px; margin-bottom:0;">
+      </div>
+
+      <div class="card" id="checkinCard">
+        <div class="card-title" style="margin-bottom:2px;">Safe walk check-in</div>
+        <div class="card-sub" style="margin-bottom:12px;">If you don't check in before time runs out, SafeBand starts an SOS automatically.</div>
+        <div id="checkinSetup">
+          <div class="chip-row">
+            <button class="chip-min" onclick="selectMinutes(5,this)">5 min</button>
+            <button class="chip-min sel" onclick="selectMinutes(10,this)">10 min</button>
+            <button class="chip-min" onclick="selectMinutes(15,this)">15 min</button>
+            <button class="chip-min" onclick="selectMinutes(30,this)">30 min</button>
+          </div>
+          <button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="startCheckin()">Start walk timer</button>
+        </div>
+        <div id="checkinActive" class="hidden">
+          <div class="checkin-time" id="checkinTime">10:00</div>
+          <div class="card-sub" style="text-align:center; margin-bottom:10px;">remaining before an SOS starts</div>
+          <button class="btn btn-primary" style="width:100%;" onclick="cancelCheckin()">I'm here — check in</button>
+        </div>
+        <div id="checkinExpired" class="hidden">
+          <div class="card-sub" style="color:var(--signal); font-weight:600; margin-bottom:10px;">Timer ran out — an SOS was started. If a text didn't open on its own, send it now.</div>
+          <button class="btn btn-primary" style="width:100%; background:var(--signal);" onclick="confirmSendFromExpiry()">Send SOS now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTACTS -->
+    <div class="screen hidden" id="screen-contacts">
+      <div class="app-header"><h1 class="page-title" style="margin:0;">Emergency contacts</h1></div>
+      <p class="page-sub">Add the people who should get a text with your live location when SOS is triggered. Nothing is pre-filled — add your own.</p>
+      <div class="card" style="padding:6px 12px;" id="contactList"></div>
+      <button class="add-btn" onclick="toggleForm()"><span data-icon="plus" class="icon-sm"></span>Add emergency contact</button>
+      <div class="card form-card" id="contactForm">
+        <input class="form-field" id="fName" placeholder="Name" />
+        <input class="form-field" id="fRel" placeholder="Relationship (e.g. Mother)" />
+        <input class="form-field" id="fPhone" placeholder="Phone number, e.g. +919876543210" />
+        <div class="form-actions">
+          <button class="btn btn-secondary" onclick="toggleForm()">Cancel</button>
+          <button class="btn btn-primary" onclick="addContact()">Save contact</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOCATION -->
+    <div class="screen hidden" id="screen-location">
+      <div class="app-header"><h1 class="page-title" style="margin:0;">Live location</h1></div>
+      <p class="page-sub">Real GPS position from your device, standing in for the device's GPS module.</p>
+      <div class="map-box" id="mapBox">
+        <div class="map-placeholder" id="mapPlaceholder">
+          <span data-icon="pin" class="icon-lg"></span>
+          <span class="mp-text">Enable location to see your live position on the map</span>
+          <button class="btn btn-primary" style="flex:none; padding:10px 18px;" onclick="enableLocation()">Enable location</button>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="shareLocation()"><span data-icon="send" class="icon-sm"></span>Share Maps link</button>
+        <button class="btn btn-secondary" onclick="enableLocation()"><span data-icon="refresh" class="icon-sm"></span>Refresh</button>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-secondary" onclick="sendWhatsAppToPrimary()" style="flex:1;"><span data-icon="whatsapp" class="icon-sm"></span>WhatsApp location to primary</button>
+      </div>
+      <div class="card"><div class="card-title" style="margin-bottom:4px;">Location accuracy</div><div class="card-sub" id="accuracyText">Not available yet</div></div>
+
+      <div class="card" id="policeCard">
+        <div class="card-title" style="margin-bottom:4px;">Nearest police station</div>
+        <div class="card-sub" id="policeSub">Find the closest station to your current location.</div>
+        <div id="policeList"></div>
+        <button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="findNearestPolice()"><span data-icon="pin" class="icon-sm"></span>Find nearest police station</button>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="screen hidden" id="screen-history">
+      <div class="app-header"><h1 class="page-title" style="margin:0;">Incident history</h1></div>
+      <p class="page-sub">A live record of SOS activations from this session.</p>
+      <div class="card" style="padding:6px 14px;" id="historyList">
+        <div class="empty-state" id="historyEmpty">No incidents yet. Test the SOS button on Home to log one here.</div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="fakecall-overlay hidden" id="fakeCallOverlay">
+      <div class="fc-top">
+        <div class="fc-label">Incoming call</div>
+        <div class="fc-avatar" data-icon="users"></div>
+        <div class="fc-name" id="fakeCallerName">Mom</div>
+        <div class="fc-sub">mobile</div>
+      </div>
+      <div class="fc-actions">
+        <div class="fc-btn-col"><button class="fc-btn decline" onclick="declineFakeCall()" data-icon="phone"></button><span class="fc-btn-label">Decline</span></div>
+        <div class="fc-btn-col"><button class="fc-btn answer" onclick="answerFakeCall()" data-icon="phone"></button><span class="fc-btn-label">Answer</span></div>
+      </div>
+    </div>
+
+    <div class="navbar">
+      <button class="nav-btn active" data-screen="home" onclick="showScreen('home')"><span data-icon="home" class="icon"></span>Home</button>
+      <button class="nav-btn" data-screen="contacts" onclick="showScreen('contacts')"><span data-icon="users" class="icon"></span>Contacts</button>
+      <button class="nav-btn" data-screen="location" onclick="showScreen('location')"><span data-icon="pin" class="icon"></span>Location</button>
+      <button class="nav-btn" data-screen="history" onclick="showScreen('history')"><span data-icon="clock" class="icon"></span>History</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- icon set (inline SVG, no emoji) ----------
+  const ICONS = {
+    home: '<svg viewBox="0 0 24 24" class="icon"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1h4v-6h3v6h4a1 1 0 0 0 1-1v-9"/></svg>',
+    users: '<svg viewBox="0 0 24 24" class="icon"><circle cx="9" cy="8.2" r="3"/><path d="M3.5 19c0-3 2.5-5.2 5.5-5.2s5.5 2.2 5.5 5.2"/><circle cx="17.2" cy="9.5" r="2.3"/><path d="M15 19c0-2.1 1.6-4 4.5-4"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" class="icon"><path d="M12 21s7-6.4 7-12a7 7 0 1 0-14 0c0 5.6 7 12 7 12z"/><circle cx="12" cy="9" r="2.3"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" class="icon"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></svg>',
+    speaker: '<svg viewBox="0 0 24 24" class="icon"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.3 9.2a4 4 0 0 1 0 5.6"/><path d="M18.8 7a7.3 7.3 0 0 1 0 10"/></svg>',
+    vibrate: '<svg viewBox="0 0 24 24" class="icon"><rect x="2" y="9.5" width="2" height="5" rx="1"/><rect x="6.2" y="6.5" width="2" height="11" rx="1"/><rect x="10.5" y="3" width="2" height="18" rx="1"/><rect x="14.8" y="6.5" width="2" height="11" rx="1"/><rect x="19" y="9.5" width="2" height="5" rx="1"/></svg>',
+    bulb: '<svg viewBox="0 0 24 24" class="icon"><path d="M9.2 18h5.6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.45 1 1.15 1 1.9V16h5v-.2c0-.75.4-1.45 1-1.9A6 6 0 0 0 12 3z"/></svg>',
+    wifi: '<svg viewBox="0 0 24 24" class="icon"><path d="M2 8.8a17 17 0 0 1 20 0"/><path d="M5.3 12.5a12.4 12.4 0 0 1 13.4 0"/><path d="M8.6 16.2a7.8 7.8 0 0 1 6.8 0"/><circle cx="12" cy="19.2" r="1.1" fill="currentColor" stroke="none"/></svg>',
+    watch: '<svg viewBox="0 0 24 24" class="icon"><rect x="7" y="7" width="10" height="10" rx="2.5"/><path d="M9 7V4h6v3M9 20v-3h6v3"/><path d="M12 10.2v2.3l1.6 1"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" class="icon"><path d="M9 5l7 7-7 7"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" class="icon"><path d="M12 5v14M5 12h14"/></svg>',
+    send: '<svg viewBox="0 0 24 24" class="icon"><path d="M21 3L3 10.5l7 2.5 2.5 7L21 3z"/><path d="M12.5 13.5L21 3"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" class="icon"><path d="M20 11A8 8 0 0 0 6.3 6.3M4 13a8 8 0 0 0 13.7 4.7"/><path d="M20 5v6h-6"/><path d="M4 19v-6h6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" class="icon"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.3l2.4 2.4L16 9.3"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" class="icon"><path d="M6 3h3l2 5-2.5 1.6a11 11 0 0 0 5.1 5.1L15 12l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>',
+    alert: '<svg viewBox="0 0 24 24" class="icon"><path d="M12 4L21 19H3L12 4z"/><path d="M12 10.3v3.6"/><circle cx="12" cy="16.6" r="0.9" fill="currentColor" stroke="none"/></svg>',
+    link: '<svg viewBox="0 0 24 24" class="icon"><path d="M9.5 14.5l5-5"/><path d="M8 11.5L6 13.5a3 3 0 0 0 4.2 4.2L12 16"/><path d="M16 12.5l2-2a3 3 0 0 0-4.2-4.2L12 8"/></svg>',
+    whatsapp: '<svg viewBox="0 0 24 24" class="icon"><path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.3-1.1A8.5 8.5 0 1 0 12 3.5z"/><path d="M8.6 8.4c.2-.5.5-.5.8-.5h.5c.2 0 .4 0 .5.4.2.5.6 1.5.6 1.6.1.1.1.3 0 .4-.4.6-.7.7-.5 1.1.6 1.2 1.4 1.9 2.5 2.4.3.1.4.1.6-.1l.6-.8c.2-.2.3-.2.5-.1l1.5.7c.2.1.3.2.3.4 0 .8-.6 1.6-1.5 1.8-.6.1-1.4.2-3.3-.7-2.2-1-3.6-3.1-3.7-3.3-.1-.2-.9-1.2-.9-2.3 0-1.1.6-1.6.8-1.9z"/></svg>'
+  };
+  function paintIcons(root){
+    (root||document).querySelectorAll('[data-icon]').forEach(el=>{
+      const name = el.getAttribute('data-icon');
+      if(ICONS[name]) el.innerHTML = ICONS[name];
+    });
+  }
+
+  // ---------- config ----------
+  // Optional: paste your own Google Maps API key here to switch the embedded map
+  // and "nearest police station" search over to Google (richer data, needs billing).
+  // Leave blank and it still works fully — nearest-station search uses OpenStreetMap's
+  // free Overpass API (no key, no billing, no account needed) and the map uses the
+  // free OpenStreetMap embed.
+  const CONFIG = {
+    GOOGLE_MAPS_API_KEY: '',
+    // The ESP8266 sketch hosts a tiny web server on your WiFi network and
+    // answers GET /status with plain text lines — the exact same "BTN:1" /
+    // "LOC:lat,lon" protocol the rest of this app already understands.
+    // Default assumes the ESP8266 is running in Access Point mode (its own
+    // WiFi network, "SafeBand-Device") — connect your phone to that
+    // network first, its IP is always 192.168.4.1 in that mode.
+    // If you instead join the ESP8266 to your home WiFi (station mode),
+    // change this to whatever IP your router assigns it.
+    WIFI_DEFAULT_IP: '192.168.4.1',
+    WIFI_POLL_MS: 1000
+  };
+
+  // ---------- state ----------
+  let contacts = [];
+  let history = [];
+  let wifiDeviceIp = null;
+  let wifiPollTimer = null;
+  let deviceConnected = false;
+  let locationEnabled = false;
+  let lastCoords = null;
+  let watchId = null;
+  let alertActive = false;
+  let silentMode = false;
+  let audioCtx = null;
+  let sirenNodes = null;
+  let vibrateIntervalId = null;
+  let gMap = null, gMarker = null, gAccuracyCircle = null;
+  let googleMapsPromise = null;
+  let placesService = null;
+
+  function showScreen(name){
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    document.getElementById('screen-' + name).classList.remove('hidden');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.nav-btn[data-screen="' + name + '"]').classList.add('active');
+  }
+
+  function toast(msg, ms){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(()=> t.classList.remove('show'), ms || 3200);
+  }
+
+  function refreshStatusPill(){
+    const dot = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    const pill = document.getElementById('statusPill');
+    if(alertActive){
+      dot.style.background = 'var(--signal)'; dot.style.boxShadow = '0 0 0 3px rgba(214,57,44,0.18)';
+      text.textContent = 'SOS sent'; text.style.color = 'var(--signal)';
+      pill.style.borderColor = 'rgba(214,57,44,0.4)';
+    } else if(deviceConnected && locationEnabled){
+      dot.style.background = 'var(--brown)'; dot.style.boxShadow = '0 0 0 3px rgba(110,75,50,0.16)';
+      text.textContent = 'Connected'; text.style.color = 'var(--brown)';
+      pill.style.borderColor = 'var(--divider)';
+    } else {
+      dot.style.background = 'var(--text-muted)'; dot.style.boxShadow = 'none';
+      text.textContent = 'Setup needed'; text.style.color = 'var(--text-muted)';
+      pill.style.borderColor = 'var(--divider)';
+    }
+  }
+
+  // ---------- WiFi (ESP8266 HTTP polling) ----------
+  // The ESP8266 sketch hosts a tiny web server and answers GET /status with plain
+  // text lines using the exact same protocol the app already parses:
+  //   "BTN:1"                 -> physical SOS button was pressed
+  //   "LOC:<lat>,<lon>"       -> a GPS fix, e.g. "LOC:28.613900,77.209000"
+  async function connectWifi(){
+    const ip = prompt(
+      "Enter your device's IP address.\n\nIf the ESP8266 is running as its own WiFi network (\"SafeBand-Device\"), connect your phone to that network first — its address is always 192.168.4.1.\n\nIf it joined your home WiFi instead, use the IP shown in its Serial Monitor on boot.",
+      CONFIG.WIFI_DEFAULT_IP
+    );
+    if(!ip) return;
+    const trimmedIp = ip.trim();
+
+    document.getElementById('deviceSub').textContent = 'Connecting…';
+    try{
+      const res = await fetch('http://' + trimmedIp + '/status', { cache: 'no-store' });
+      if(!res.ok) throw new Error('Device replied with an error (' + res.status + ')');
+    }catch(e){
+      toast("Couldn't reach the device at " + trimmedIp + ". Check you're on the same WiFi network, then try again.", 5200);
+      document.getElementById('deviceSub').textContent = 'Connect over WiFi to relay its SOS button';
+      return;
+    }
+
+    wifiDeviceIp = trimmedIp;
+    deviceConnected = true;
+    document.getElementById('deviceTitle').textContent = 'SafeBand device';
+    document.getElementById('deviceSub').textContent = 'Connected via WiFi (' + trimmedIp + ')';
+    document.getElementById('btBtn').innerHTML = '<span data-icon="link" class="icon-sm"></span>Connected';
+    document.getElementById('btBtn').classList.add('on');
+    paintIcons(document.getElementById('btBtn'));
+    document.getElementById('watchTrigger').classList.add('ready');
+    document.getElementById('watchTriggerLabel').textContent = "Listening for the device's real SOS button and GPS — pressing it sends the alert automatically";
+    refreshStatusPill();
+    toast('WiFi connected — now listening for button + GPS data.');
+
+    if(wifiPollTimer) clearInterval(wifiPollTimer);
+    wifiPollTimer = setInterval(pollWifiStatus, CONFIG.WIFI_POLL_MS);
+  }
+
+  async function pollWifiStatus(){
+    if(!wifiDeviceIp) return;
+    try{
+      const res = await fetch('http://' + wifiDeviceIp + '/status', { cache: 'no-store' });
+      if(!res.ok) throw new Error('bad status');
+      const text = await res.text();
+      text.split('\n').map(l=>l.trim()).filter(Boolean).forEach(handleWristbandLine);
+    }catch(e){
+      onWifiDisconnected();
+    }
+  }
+
+  function disconnectWifi(){
+    onWifiDisconnected();
+    toast('Device disconnected');
+  }
+
+  function onWifiDisconnected(){
+    if(wifiPollTimer){ clearInterval(wifiPollTimer); wifiPollTimer = null; }
+    wifiDeviceIp = null;
+    deviceConnected = false;
+    resetWristbandUI('Connect over WiFi to relay its SOS button', 'Connect over WiFi (or USB) to enable the device button');
+  }
+
+  function handleWristbandLine(line){
+    if(line.startsWith('BTN')){
+      if(alertActive) return;
+      ensureAudioContext();
+      triggerAlert('watch');
+      return;
+    }
+    if(line.startsWith('LOC:')){
+      const parts = line.slice(4).split(',');
+      if(parts.length !== 2) return;
+      const lat = parseFloat(parts[0]);
+      const lon = parseFloat(parts[1]);
+      if(!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      if(lat === 0 && lon === 0) return; // NEO-6M reports 0,0 before it has a real fix
+      // Prefer the watch's own GPS fix over the phone's — useful if the phone
+      // isn't on the person but the watch is. The NEO-6M/our protocol doesn't carry
+      // a real accuracy figure, so watch-sourced fixes show as an approximate ±30m.
+      lastCoords = { lat, lon, acc: 30, source: 'watch', ts: Date.now() };
+      locationEnabled = true;
+      const screenLoc = document.getElementById('screen-location');
+      if(screenLoc && !screenLoc.classList.contains('hidden')) renderMap();
+      refreshStatusPill();
+    }
+  }
+
+  // ---------- Wristband over USB cable (Web Serial) — same parser as WiFi ----------
+  // For when WiFi isn't set up yet, or you just want a wired fallback. Plug the
+  // Arduino in with a USB-OTG cable and this reads the exact same "BTN:1" /
+  // "LOC:lat,lon" text lines directly over the wire — no network required.
+  // text lines directly over the wire — no network required.
+  let serialPort = null;
+  let serialReader = null;
+  let serialRxBuffer = '';
+  async function connectSerialUSB(){
+    if(!('serial' in navigator)){
+      toast("Web Serial isn't available here. Use Chrome or Edge on desktop or Android with a USB-OTG cable — it won't work on iOS Safari or inside an embedded preview.", 5500);
+      return;
+    }
+    try{
+      serialPort = await navigator.serial.requestPort();
+      await serialPort.open({ baudRate: 9600 });
+      deviceConnected = true; // reuse the same "connected" state the rest of the app checks
+      document.getElementById('deviceTitle').textContent = 'Device (USB)';
+      document.getElementById('deviceSub').textContent = 'Connected via USB cable';
+      document.getElementById('btBtn').innerHTML = '<span data-icon="link" class="icon-sm"></span>Connected';
+      document.getElementById('btBtn').classList.add('on');
+      paintIcons(document.getElementById('btBtn'));
+      document.getElementById('watchTrigger').classList.add('ready');
+      document.getElementById('watchTriggerLabel').textContent = "Listening over USB for the device's SOS button and GPS";
+      refreshStatusPill();
+      toast('Connected over USB — listening for button + GPS data.');
+      readSerialLoop();
+    }catch(e){
+      toast('USB connection cancelled or failed: ' + e.message, 4500);
+    }
+  }
+  async function readSerialLoop(){
+    const textDecoderStream = new TextDecoderStream();
+    serialPort.readable.pipeTo(textDecoderStream.writable).catch(()=>{});
+    serialReader = textDecoderStream.readable.getReader();
+    try{
+      while(true){
+        const { value, done } = await serialReader.read();
+        if(done) break;
+        if(value){
+          serialRxBuffer += value;
+          let idx;
+          while((idx = serialRxBuffer.indexOf('\n')) !== -1){
+            const line = serialRxBuffer.slice(0, idx).trim();
+            serialRxBuffer = serialRxBuffer.slice(idx + 1);
+            if(line) handleWristbandLine(line); // same parser used for WiFi
+          }
+          if(serialRxBuffer.length > 500) serialRxBuffer = '';
+        }
+      }
+    }catch(e){
+      console.warn('Serial read ended:', e);
+    }finally{
+      try{ serialReader.releaseLock(); }catch(_e){}
+      onSerialDisconnected();
+    }
+  }
+  function onSerialDisconnected(){
+    if(!deviceConnected) return; // already handled
+    deviceConnected = false;
+    serialPort = null;
+    serialReader = null;
+    serialRxBuffer = '';
+    resetWristbandUI('Connect over WiFi to relay its SOS button', 'Connect over WiFi (or USB) to enable the device button');
+    toast('USB device disconnected');
+  }
+  function resetWristbandUI(deviceSubText, watchTriggerText){
+    document.getElementById('deviceTitle').textContent = 'Device not paired';
+    document.getElementById('deviceSub').textContent = deviceSubText;
+    document.getElementById('btBtn').innerHTML = '<span data-icon="wifi" class="icon-sm"></span>Enable';
+    document.getElementById('btBtn').classList.remove('on');
+    paintIcons(document.getElementById('btBtn'));
+    document.getElementById('watchTrigger').classList.remove('ready');
+    document.getElementById('watchTriggerLabel').textContent = watchTriggerText;
+    refreshStatusPill();
+  }
+
+  // ---------- Geolocation (real, tuned for best accuracy) ----------
+  let bestAccuracySeen = null;
+  function enableLocation(){
+    if(!navigator.geolocation){
+      toast("Geolocation isn't available in this browser.");
+      return;
+    }
+    document.getElementById('locTitle').textContent = 'Requesting location…';
+    // Fast first fix so the UI isn't blank while we wait for a high-accuracy lock
+    navigator.geolocation.getCurrentPosition(onPosition, onPositionError, {enableHighAccuracy:true, maximumAge:0, timeout:8000});
+    // Then keep a live, always-fresh watch running — maximumAge:0 forbids cached/stale fixes
+    if(watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = navigator.geolocation.watchPosition(onPosition, onPositionError, {enableHighAccuracy:true, maximumAge:0, timeout:15000});
+  }
+  function onPosition(pos){
+    locationEnabled = true;
+    const acc = pos.coords.accuracy;
+    if(bestAccuracySeen === null || acc < bestAccuracySeen) bestAccuracySeen = acc;
+    lastCoords = {
+      lat: pos.coords.latitude,
+      lon: pos.coords.longitude,
+      acc: acc,
+      alt: pos.coords.altitude,
+      heading: pos.coords.heading,
+      speed: pos.coords.speed,
+      source: 'phone',
+      ts: pos.timestamp
+    };
+    document.getElementById('locTitle').textContent = 'Location enabled';
+    document.getElementById('locSub').textContent = 'Live position is being tracked';
+    document.getElementById('locBtn').innerHTML = '<span data-icon="check" class="icon-sm"></span>On';
+    document.getElementById('locBtn').classList.add('on');
+    paintIcons(document.getElementById('locBtn'));
+    renderMap();
+    refreshStatusPill();
+  }
+  function onPositionError(err){
+    // err.code: 1 = PERMISSION_DENIED, 2 = POSITION_UNAVAILABLE, 3 = TIMEOUT
+    // Showing the real cause matters — if permission is already granted, telling
+    // the user "permission denied" sends them chasing the wrong fix.
+    let title, guidance;
+    if(err.code === 1){
+      title = 'Location permission denied';
+      guidance = 'Allow location for this page in your browser\'s site settings, then tap Enable location again.';
+    } else if(err.code === 2){
+      title = 'Location unavailable';
+      guidance = 'Permission looks fine, but your device couldn\'t get a fix. Check that Location Services / GPS is turned on at the system level (not just in the browser), and that you have a network or GPS signal — try moving near a window or outdoors.';
+    } else if(err.code === 3){
+      title = 'Location request timed out';
+      guidance = 'Permission looks fine, but getting a fix took too long. Tap Enable location again — it often works on a second try, especially indoors.';
+    } else {
+      title = 'Location error';
+      guidance = err.message || 'Unknown error.';
+    }
+    document.getElementById('locTitle').textContent = title;
+    const subEl = document.getElementById('locSub');
+    if(subEl) subEl.textContent = guidance;
+    toast(title + ' — ' + guidance, 6000);
+  }
+  function accuracyQuality(acc){
+    if(acc <= 20) return {label:'Excellent', cls:'accuracy-good'};
+    if(acc <= 75) return {label:'Good', cls:'accuracy-good'};
+    if(acc <= 200) return {label:'Fair', cls:'accuracy-fair'};
+    return {label:'Poor', cls:'accuracy-poor'};
+  }
+  function renderMap(){
+    if(!lastCoords) return;
+    const {lat, lon, acc, source} = lastCoords;
+    if(CONFIG.GOOGLE_MAPS_API_KEY){
+      loadGoogleMaps().then(()=> renderGoogleMap(lat, lon, acc)).catch(()=> renderOsmMap(lat, lon, acc));
+    } else {
+      renderOsmMap(lat, lon, acc);
+    }
+    const q = accuracyQuality(acc);
+    const bestNote = (bestAccuracySeen !== null && bestAccuracySeen < acc) ? (' · best so far ± ' + Math.round(bestAccuracySeen) + 'm') : '';
+    const sourceNote = source === 'watch' ? ' (approx.) · from device GPS' : '';
+    const accEl = document.getElementById('accuracyText');
+    accEl.innerHTML = '± ' + Math.round(acc) + ' meters' + sourceNote + ' · <span class="' + q.cls + '">' + q.label + '</span> · updated just now' + bestNote +
+      (acc > 75 ? '<br>Move outdoors or near a window for a tighter GPS lock.' : '');
+  }
+  function renderOsmMap(lat, lon, acc){
+    // Zoom the map box tighter for accurate fixes, wider for loose ones, so the marker area stays meaningful
+    const d = Math.max(0.0015, Math.min(0.02, acc / 60000));
+    const bbox = [lon-d, lat-d, lon+d, lat+d].join(',');
+    const mapBox = document.getElementById('mapBox');
+    mapBox.innerHTML = '<iframe loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=' + bbox + '&layer=mapnik&marker=' + lat + ',' + lon + '"></iframe>' +
+      '<div class="coords-chip"><span>' + lat.toFixed(6) + '°, ' + lon.toFixed(6) + '°</span><b>± ' + Math.round(acc) + 'm</b></div>';
+  }
+  function renderGoogleMap(lat, lon, acc){
+    if(!(window.google && window.google.maps)) { renderOsmMap(lat, lon, acc); return; }
+    const mapBox = document.getElementById('mapBox');
+    // (Re)create the canvas only if it isn't already there — avoids flicker/re-init on every position update
+    if(!document.getElementById('gmapCanvas') || !gMap){
+      mapBox.innerHTML = '<div id="gmapCanvas" style="width:100%;height:100%;"></div><div class="coords-chip"><span id="gmapCoordsText"></span><b id="gmapAccText"></b></div>';
+      gMap = new google.maps.Map(document.getElementById('gmapCanvas'), {
+        center: {lat, lng: lon}, zoom: 17, disableDefaultUI: true, zoomControl: true
+      });
+      gMarker = new google.maps.Marker({position: {lat, lng: lon}, map: gMap, title: 'You'});
+      gAccuracyCircle = new google.maps.Circle({
+        map: gMap, center: {lat, lng: lon}, radius: acc,
+        fillColor: '#D6392C', fillOpacity: 0.12, strokeColor: '#D6392C', strokeOpacity: 0.4, strokeWeight: 1
+      });
+    } else {
+      gMap.panTo({lat, lng: lon});
+      gMarker.setPosition({lat, lng: lon});
+      gAccuracyCircle.setCenter({lat, lng: lon});
+      gAccuracyCircle.setRadius(acc);
+    }
+    const coordsEl = document.getElementById('gmapCoordsText');
+    const accTextEl = document.getElementById('gmapAccText');
+    if(coordsEl) coordsEl.textContent = lat.toFixed(6) + '°, ' + lon.toFixed(6) + '°';
+    if(accTextEl) accTextEl.textContent = '± ' + Math.round(acc) + 'm';
+  }
+  function loadGoogleMaps(){
+    if(window.google && window.google.maps) return Promise.resolve();
+    if(!CONFIG.GOOGLE_MAPS_API_KEY) return Promise.reject(new Error('No Google Maps API key configured'));
+    if(googleMapsPromise) return googleMapsPromise;
+    googleMapsPromise = new Promise((resolve, reject)=>{
+      window.__onGoogleMapsLoaded = () => resolve();
+      const script = document.createElement('script');
+      script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(CONFIG.GOOGLE_MAPS_API_KEY) + '&libraries=places&callback=__onGoogleMapsLoaded';
+      script.async = true;
+      script.onerror = () => reject(new Error('Failed to load Google Maps — check the API key and enabled APIs.'));
+      document.head.appendChild(script);
+    });
+    return googleMapsPromise;
+  }
+
+  // ---------- Nearest police station ----------
+  function haversineMeters(lat1, lon1, lat2, lon2){
+    const R = 6371000, toRad = d => d * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+  function findNearestPolice(){
+    if(!lastCoords){ toast('Enable location first.'); return; }
+    if(CONFIG.GOOGLE_MAPS_API_KEY){
+      findNearestPoliceViaPlaces();
+    } else {
+      // No Google key/billing needed — OpenStreetMap's free Overpass API has real police station data
+      findNearestPoliceViaOSM();
+    }
+  }
+  async function findNearestPoliceViaPlaces(){
+    const sub = document.getElementById('policeSub');
+    sub.textContent = 'Searching nearby stations…';
+    try{
+      await loadGoogleMaps();
+      if(!placesService){
+        placesService = new google.maps.places.PlacesService(document.createElement('div'));
+      }
+      const loc = new google.maps.LatLng(lastCoords.lat, lastCoords.lon);
+      placesService.nearbySearch({location: loc, rankBy: google.maps.places.RankBy.DISTANCE, type: 'police'}, (results, status) => {
+        if(status !== google.maps.places.PlacesServiceStatus.OK || !results || !results.length){
+          sub.textContent = 'No police stations found nearby.';
+          document.getElementById('policeList').innerHTML = '';
+          return;
+        }
+        renderPoliceResults(results.slice(0, 3));
+      });
+    }catch(e){
+      sub.textContent = 'Could not reach Google Maps — check the API key and that billing/Places API are enabled.';
+      toast('Google Maps error: ' + e.message, 4500);
+    }
+  }
+  function renderPoliceResults(results){
+    const sub = document.getElementById('policeSub');
+    const list = document.getElementById('policeList');
+    sub.textContent = results.length + ' nearby station' + (results.length === 1 ? '' : 's') + ' found.';
+    list.innerHTML = results.map(r=>{
+      const rLat = r.geometry.location.lat(), rLon = r.geometry.location.lng();
+      const dist = haversineMeters(lastCoords.lat, lastCoords.lon, rLat, rLon);
+      const distText = dist < 1000 ? (Math.round(dist) + 'm') : ((dist/1000).toFixed(1) + 'km');
+      const dirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + rLat + ',' + rLon + (r.place_id ? ('&destination_place_id=' + r.place_id) : '');
+      return '<div class="contact-row">' +
+        '<div class="avatar" style="background:var(--brown-dark);">PD</div>' +
+        '<div><div class="contact-name">' + r.name + '</div><div class="contact-rel">' + (r.vicinity || '') + ' · ' + distText + '</div></div>' +
+        '<div class="contact-meta"><a class="mini-btn" href="' + dirUrl + '" target="_blank"><span data-icon="pin" class="icon-sm"></span>Directions</a></div>' +
+        '</div>';
+    }).join('');
+    paintIcons(list);
+  }
+  // Free, keyless nearest-station search using OpenStreetMap's public Overpass API.
+  // No Google account, no billing, no API key required.
+  async function findNearestPoliceViaOSM(){
+    const sub = document.getElementById('policeSub');
+    const list = document.getElementById('policeList');
+    sub.textContent = 'Searching nearby stations (OpenStreetMap)…';
+    list.innerHTML = '';
+    const {lat, lon} = lastCoords;
+    const radiusM = 6000;
+    const query = '[out:json][timeout:15];' +
+      '(node["amenity"="police"](around:' + radiusM + ',' + lat + ',' + lon + ');' +
+      'way["amenity"="police"](around:' + radiusM + ',' + lat + ',' + lon + ');' +
+      'relation["amenity"="police"](around:' + radiusM + ',' + lat + ',' + lon + '););' +
+      'out center 10;';
+    try{
+      const res = await fetch('https://overpass-api.de/api/interpreter', {
+        method: 'POST',
+        body: 'data=' + encodeURIComponent(query)
+      });
+      if(!res.ok) throw new Error('Overpass request failed (' + res.status + ')');
+      const data = await res.json();
+      const stations = (data.elements || []).map(el => {
+        const elLat = el.lat !== undefined ? el.lat : (el.center ? el.center.lat : null);
+        const elLon = el.lon !== undefined ? el.lon : (el.center ? el.center.lon : null);
+        if(elLat === null || elLon === null) return null;
+        const tags = el.tags || {};
+        const addrParts = [tags['addr:housenumber'], tags['addr:street'], tags['addr:city']].filter(Boolean);
+        return {
+          name: tags.name || 'Police station',
+          address: addrParts.join(' '),
+          lat: elLat, lon: elLon,
+          dist: haversineMeters(lat, lon, elLat, elLon)
+        };
+      }).filter(Boolean).sort((a,b)=> a.dist - b.dist).slice(0,3);
+
+      if(!stations.length){
+        sub.textContent = 'No mapped police stations found within ' + (radiusM/1000) + 'km. Trying a wider Google Maps search instead.';
+        const url = 'https://www.google.com/maps/search/police+station/@' + lat + ',' + lon + ',15z';
+        window.open(url, '_blank');
+        return;
+      }
+      sub.textContent = stations.length + ' nearby station' + (stations.length === 1 ? '' : 's') + ' found via OpenStreetMap — no API key needed.';
+      list.innerHTML = stations.map(s=>{
+        const distText = s.dist < 1000 ? (Math.round(s.dist) + 'm') : ((s.dist/1000).toFixed(1) + 'km');
+        const dirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + s.lat + ',' + s.lon;
+        return '<div class="contact-row">' +
+          '<div class="avatar" style="background:var(--brown-dark);">PD</div>' +
+          '<div><div class="contact-name">' + s.name + '</div><div class="contact-rel">' + (s.address || 'Address not mapped') + ' · ' + distText + '</div></div>' +
+          '<div class="contact-meta"><a class="mini-btn" href="' + dirUrl + '" target="_blank"><span data-icon="pin" class="icon-sm"></span>Directions</a></div>' +
+          '</div>';
+      }).join('');
+      paintIcons(list);
+    }catch(e){
+      sub.textContent = 'OpenStreetMap search is unreachable right now — opening Google Maps instead.';
+      const url = 'https://www.google.com/maps/search/police+station/@' + lat + ',' + lon + ',15z';
+      window.open(url, '_blank');
+    }
+  }
+  function shareLocation(){
+    if(!lastCoords){ toast('Enable location first.'); return; }
+    const url = mapsUrl();
+    if(navigator.share){
+      navigator.share({title:'My location', text:'Here is my current location', url}).catch(()=>{});
+    } else {
+      navigator.clipboard.writeText(url).then(()=> toast('Maps link copied to clipboard')).catch(()=> toast(url, 6000));
+    }
+  }
+  function mapsUrl(){
+    if(!lastCoords) return '';
+    return 'https://maps.google.com/?q=' + lastCoords.lat + ',' + lastCoords.lon;
+  }
+
+  // ---------- Contacts (user-added only) ----------
+  function renderContacts(){
+    const list = document.getElementById('contactList');
+    const colors = ['#D6392C','#6E4B32','#8C7660','#4A3220','#A85C3B'];
+    if(contacts.length === 0){
+      list.innerHTML = '<div class="empty-state">No contacts yet. Add someone to notify.</div>';
+    } else {
+      list.innerHTML = contacts.map((c,i)=>{
+        const initials = c.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+        const color = colors[i % colors.length];
+        return '<div class="contact-row">' +
+          '<div class="avatar" style="background:' + color + ';">' + initials + '</div>' +
+          '<div><div class="contact-name">' + c.name + '</div><div class="contact-rel">' + c.rel + ' · ' + c.phone + '</div></div>' +
+          '<div class="contact-meta"><span class="priority-tag' + (c.primary?' primary':'') + '">' + (c.primary?'Primary':'Backup') + '</span>' +
+          '<button class="del-btn" onclick="removeContact(' + i + ')" aria-label="Remove"><svg viewBox="0 0 24 24" class="icon-sm"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>' +
+        '</div>';
+      }).join('');
+    }
+    document.getElementById('contactCountText').textContent = contacts.length === 0 ? 'No contacts added yet' : (contacts.length + (contacts.length===1 ? ' person will be notified' : ' people will be notified'));
+  }
+  function toggleForm(){
+    document.getElementById('contactForm').classList.toggle('show');
+  }
+  function addContact(){
+    const name = document.getElementById('fName').value.trim();
+    const rel = document.getElementById('fRel').value.trim() || 'Contact';
+    const phone = document.getElementById('fPhone').value.trim();
+    if(!name || !phone){ toast('Add a name and phone number.'); return; }
+    contacts.push({name, rel, phone, primary: contacts.length===0});
+    document.getElementById('fName').value=''; document.getElementById('fRel').value=''; document.getElementById('fPhone').value='';
+    toggleForm();
+    renderContacts();
+    toast('Contact added');
+  }
+  function removeContact(i){
+    contacts.splice(i,1);
+    if(contacts.length && !contacts.some(c=>c.primary)) contacts[0].primary = true;
+    renderContacts();
+  }
+
+  // ---------- History ----------
+  function logIncident(title, statusLabel, isSos){
+    const now = new Date();
+    history.unshift({title, time: now.toLocaleString(), statusLabel, isSos});
+    renderHistory();
+  }
+  function renderHistory(){
+    const list = document.getElementById('historyList');
+    if(history.length === 0){
+      list.innerHTML = '<div class="empty-state">No incidents yet. Test the SOS button on Home to log one here.</div>';
+      return;
+    }
+    list.innerHTML = history.map(h => (
+      '<div class="history-item"><div class="h-icon ' + (h.isSos?'sos':'test') + '">' + (h.isSos?ICONS.alert:ICONS.check) + '</div>' +
+      '<div><div class="h-title">' + h.title + '</div><div class="h-meta">' + h.time + '</div></div>' +
+      '<div class="h-status">' + h.statusLabel + '</div></div>'
+    )).join('');
+  }
+
+  // ---------- Audio (real, unlocked on user gesture) ----------
+  function ensureAudioContext(){
+    if(!audioCtx){
+      try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch(e){ return null; }
+    }
+    if(audioCtx.state === 'suspended'){ audioCtx.resume().catch(()=>{}); }
+    try{
+      const buffer = audioCtx.createBuffer(1,1,22050);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(audioCtx.destination);
+      src.start(0);
+    }catch(e){}
+    return audioCtx;
+  }
+
+  // Continuous, loud, sweeping siren — keeps going until stopSiren() is called
+  function startSiren(){
+    const ctx = ensureAudioContext();
+    if(!ctx) return;
+    stopSiren();
+    const osc = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.6;
+    lfoGain.gain.value = 280;
+    osc.frequency.value = 1000;
+    gain.gain.value = 0.0001;
+    lfo.connect(lfoGain).connect(osc.frequency);
+    osc.connect(gain).connect(ctx.destination);
+    gain.gain.linearRampToValueAtTime(0.45, ctx.currentTime + 0.15);
+    osc.start();
+    lfo.start();
+    sirenNodes = {osc, lfo, gain};
+  }
+  function stopSiren(){
+    if(sirenNodes){
+      try{
+        const t = sirenNodes.osc.context.currentTime;
+        sirenNodes.gain.gain.linearRampToValueAtTime(0.0001, t + 0.15);
+        sirenNodes.osc.stop(t + 0.2);
+        sirenNodes.lfo.stop(t + 0.2);
+      }catch(e){}
+      sirenNodes = null;
+    }
+  }
+
+  // Continuous vibration — re-fires the pattern every ~1.9s until stopped
+  function startVibrationLoop(){
+    const fire = ()=>{ if(navigator.vibrate) navigator.vibrate([400,150,400,150,700]); };
+    fire();
+    vibrateIntervalId = setInterval(fire, 1900);
+  }
+  function stopVibrationLoop(){
+    if(vibrateIntervalId){ clearInterval(vibrateIntervalId); vibrateIntervalId = null; }
+    if(navigator.vibrate) navigator.vibrate(0);
+  }
+
+  function updateSilentHint(){
+    if(alertActive) return;
+    document.getElementById('sosHint').textContent = silentMode ? 'hold 3 sec · silent' : 'hold 3 sec · phone';
+  }
+
+  // ---------- SOS: phone trigger (hold 3s) ----------
+  const sosBtn = document.getElementById('sosBtn');
+  const fill = document.getElementById('progressFill');
+  const caption = document.getElementById('holdCaption');
+  const CIRC = 2 * Math.PI * 101;
+  fill.style.strokeDasharray = CIRC;
+  let holdTimer = null;
+  let holdStart = null;
+  const HOLD_MS = 3000;
+
+  function startHold(e){
+    if(alertActive) return;
+    e.preventDefault();
+    ensureAudioContext(); // warm up / unlock audio inside the real user gesture
+    holdStart = Date.now();
+    caption.textContent = 'Keep holding…';
+    holdTimer = requestAnimationFrame(tick);
+  }
+  function tick(){
+    const elapsed = Date.now() - holdStart;
+    const pct = Math.min(elapsed / HOLD_MS, 1);
+    fill.style.strokeDashoffset = CIRC * (1 - pct);
+    if(pct >= 1){ triggerAlert('phone'); return; }
+    holdTimer = requestAnimationFrame(tick);
+  }
+  function cancelHold(){
+    if(alertActive) return;
+    cancelAnimationFrame(holdTimer);
+    fill.style.strokeDashoffset = CIRC;
+    caption.textContent = 'Press and hold to send an emergency alert from your phone';
+  }
+
+  // ---------- SOS: device trigger (via WiFi) ----------
+  function triggerFromWatch(){
+    if(!deviceConnected){
+      toast('Connect the device over WiFi first.');
+      return;
+    }
+    if(alertActive) return;
+    ensureAudioContext();
+    triggerAlert('watch');
+  }
+
+  function triggerAlert(source){
+    alertActive = true;
+    document.getElementById('alertBanner').classList.add('show');
+    document.getElementById('ind-led').classList.add('on');
+    refreshStatusPill();
+
+    const phoneShouldRing = (source === 'phone' && !silentMode);
+    if(phoneShouldRing){
+      document.getElementById('ind-buzzer').classList.add('on');
+      document.getElementById('ind-vibrate').classList.add('on');
+      startSiren();
+      startVibrationLoop();
+      caption.textContent = 'Alert sent — siren and vibration are sounding on this phone';
+      sosBtn.querySelector('.sos-label').textContent = 'SENT';
+      document.getElementById('sosHint').textContent = 'help is on the way';
+      document.getElementById('sourceCaption').textContent = 'Siren and vibration active on: this phone — tap "I\'m safe" to stop';
+    } else if(source === 'phone' && silentMode){
+      caption.textContent = 'Silent alert sent — no sound or vibration, message and location still went out';
+      sosBtn.querySelector('.sos-label').textContent = 'SENT';
+      document.getElementById('sosHint').textContent = 'silent — help is on the way';
+      document.getElementById('sourceCaption').textContent = 'Silent mode: phone stayed quiet on purpose';
+    } else {
+      document.getElementById('ind-buzzer').classList.add('on');
+      document.getElementById('ind-vibrate').classList.add('on');
+      document.getElementById('sourceCaption').textContent = 'Siren and vibration active on: the device (over WiFi)';
+    }
+
+    const primary = contacts.find(c=>c.primary) || contacts[0];
+    const locNote = lastCoords ? 'Your live location link is included.' : 'Location unavailable — enable it on the Location tab for next time.';
+    if(primary){
+      sendSmsToPrimary(); // fired synchronously within this gesture so the browser doesn't block it
+    }
+    const sourceLabel = source === 'phone' ? 'the phone app' : 'the device button';
+    document.getElementById('alertSub').textContent = 'Triggered from ' + sourceLabel + '. ' + (primary ? 'Opened a text to ' + primary.name + ' (' + primary.phone + '). If your Messages app did not open, tap "Text primary", "WhatsApp", or "Call primary" below. ' : 'Add a contact to notify someone. ') + locNote;
+
+    logIncident('SOS alert triggered — from ' + (source === 'phone' ? 'phone' : 'device') + (silentMode && source==='phone' ? ' (silent)' : ''), 'Active', true);
+  }
+
+  function cancelAlert(){
+    alertActive = false;
+    stopSiren();
+    stopVibrationLoop();
+    document.getElementById('alertBanner').classList.remove('show');
+    document.getElementById('ind-buzzer').classList.remove('on');
+    document.getElementById('ind-vibrate').classList.remove('on');
+    document.getElementById('ind-led').classList.remove('on');
+    document.getElementById('sourceCaption').textContent = '';
+    refreshStatusPill();
+    fill.style.strokeDashoffset = CIRC;
+    caption.textContent = 'Press and hold to send an emergency alert from your phone';
+    sosBtn.querySelector('.sos-label').textContent = 'SOS';
+    updateSilentHint();
+    if(history[0] && history[0].isSos) history[0].statusLabel = 'Resolved';
+    renderHistory();
+    toast('Alert cancelled — marked resolved');
+  }
+
+  // ---------- Phone number handling & shared alert message template ----------
+  function sanitizePhone(phone){
+    // Keep a leading + and digits only — stray spaces/dashes/parentheses break tel:/sms:/wa.me links on many devices
+    if(!phone) return '';
+    const trimmed = phone.trim();
+    const hasPlus = trimmed.startsWith('+');
+    const digits = trimmed.replace(/[^\d]/g, '');
+    return (hasPlus ? '+' : '') + digits;
+  }
+  function getPrimaryContact(){
+    return contacts.find(c=>c.primary) || contacts[0] || null;
+  }
+  // One template, reused everywhere (SMS, WhatsApp, and future channels) so every
+  // channel always sends the exact same, most-current location + timing details.
+  function buildAlertMessage(contactName){
+    const url = mapsUrl();
+    const time = new Date().toLocaleString();
+    const accNote = lastCoords ? (' (accurate to about ' + Math.round(lastCoords.acc) + 'm)') : '';
+    let msg = '🚨 SOS ALERT — I need help.\n';
+    if(contactName) msg += 'To: ' + contactName + '\n';
+    msg += 'Time: ' + time + '\n';
+    msg += url ? ('My live location: ' + url + accNote) : 'Location not available yet — enable it in SafeBand.';
+    msg += '\nSent automatically by SafeBand.';
+    return msg;
+  }
+
+  function callPrimary(){
+    const primary = getPrimaryContact();
+    if(!primary){ toast('Add a contact first.'); return; }
+    const phone = sanitizePhone(primary.phone);
+    if(!phone){ toast('That contact has no valid phone number.'); return; }
+    // A real <a> click is honored more reliably by browsers/webviews than a
+    // scripted location.href change, especially for tel: links.
+    const a = document.createElement('a');
+    a.href = 'tel:' + phone;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=> a.remove(), 500);
+  }
+
+  function buildSmsHref(phone, msg){
+    const encoded = encodeURIComponent(msg);
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    return isIOS ? ('sms:' + phone + '&body=' + encoded) : ('sms:' + phone + '?body=' + encoded);
+  }
+  function sendSmsToPrimary(){
+    const primary = getPrimaryContact();
+    if(!primary){ toast('Add a contact first.'); return; }
+    const phone = sanitizePhone(primary.phone);
+    if(!phone){ toast('That contact has no valid phone number.'); return; }
+    const msg = buildAlertMessage(primary.name);
+    window.location.href = buildSmsHref(phone, msg);
+  }
+
+  function buildWaHref(phone, msg){
+    // wa.me needs full international digits, no leading + and no other characters
+    const digits = sanitizePhone(phone).replace(/^\+/, '');
+    return 'https://wa.me/' + digits + '?text=' + encodeURIComponent(msg);
+  }
+  function sendWhatsAppToPrimary(){
+    const primary = getPrimaryContact();
+    if(!primary){ toast('Add a contact first.'); return; }
+    const phone = sanitizePhone(primary.phone);
+    if(!phone){ toast('That contact has no valid phone number.'); return; }
+    const msg = buildAlertMessage(primary.name);
+    window.open(buildWaHref(phone, msg), '_blank');
+  }
+
+  sosBtn.addEventListener('mousedown', startHold);
+  sosBtn.addEventListener('touchstart', startHold, {passive:false});
+  sosBtn.addEventListener('mouseup', cancelHold);
+  sosBtn.addEventListener('mouseleave', cancelHold);
+  sosBtn.addEventListener('touchend', cancelHold);
+  sosBtn.addEventListener('touchcancel', cancelHold);
+
+  // ---------- Fake incoming call (decoy, to exit a situation) ----------
+  let fakeCallRingInterval = null;
+  function playRingBurst(){
+    const ctx = ensureAudioContext(); if(!ctx) return;
+    const now = ctx.currentTime;
+    [0,0.5].forEach(offset=>{
+      const osc = ctx.createOscillator(); const gain = ctx.createGain();
+      osc.type='sine'; osc.frequency.value = 720;
+      gain.gain.value=0.0001;
+      osc.connect(gain).connect(ctx.destination);
+      const t0 = now+offset;
+      gain.gain.setValueAtTime(0.0001,t0);
+      gain.gain.exponentialRampToValueAtTime(0.28,t0+0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001,t0+0.4);
+      osc.start(t0); osc.stop(t0+0.45);
+    });
+  }
+  function triggerFakeCall(){
+    const nameInput = document.getElementById('fakeCallerNameInput').value.trim();
+    document.getElementById('fakeCallerName').textContent = nameInput || 'Mom';
+    document.getElementById('fakeCallOverlay').classList.remove('hidden');
+    ensureAudioContext();
+    playRingBurst();
+    if(navigator.vibrate) navigator.vibrate([500,200,500,200]);
+    fakeCallRingInterval = setInterval(()=>{
+      playRingBurst();
+      if(navigator.vibrate) navigator.vibrate([500,200,500,200]);
+    }, 2600);
+  }
+  function stopFakeCallAudio(){
+    if(fakeCallRingInterval){ clearInterval(fakeCallRingInterval); fakeCallRingInterval = null; }
+    if(navigator.vibrate) navigator.vibrate(0);
+  }
+  function answerFakeCall(){
+    stopFakeCallAudio();
+    document.getElementById('fakeCallOverlay').classList.add('hidden');
+    toast('Call ended');
+  }
+  function declineFakeCall(){
+    stopFakeCallAudio();
+    document.getElementById('fakeCallOverlay').classList.add('hidden');
+  }
+
+  // ---------- Safe walk check-in timer ----------
+  let selectedMinutes = 10;
+  let checkinInterval = null;
+  let checkinRemaining = 0;
+  function selectMinutes(m, btn){
+    selectedMinutes = m;
+    document.querySelectorAll('.chip-min').forEach(b=>b.classList.remove('sel'));
+    btn.classList.add('sel');
+  }
+  function startCheckin(){
+    ensureAudioContext(); // unlock now, while we have a genuine tap, for the possible expiry siren later
+    checkinRemaining = selectedMinutes * 60;
+    document.getElementById('checkinSetup').classList.add('hidden');
+    document.getElementById('checkinExpired').classList.add('hidden');
+    document.getElementById('checkinActive').classList.remove('hidden');
+    updateCheckinDisplay();
+    checkinInterval = setInterval(()=>{
+      checkinRemaining--;
+      if(checkinRemaining <= 0){
+        clearInterval(checkinInterval); checkinInterval = null;
+        expireCheckin();
+        return;
+      }
+      updateCheckinDisplay();
+    }, 1000);
+  }
+  function updateCheckinDisplay(){
+    const m = Math.floor(checkinRemaining/60), s = checkinRemaining%60;
+    document.getElementById('checkinTime').textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  }
+  function cancelCheckin(){
+    if(checkinInterval){ clearInterval(checkinInterval); checkinInterval = null; }
+    document.getElementById('checkinActive').classList.add('hidden');
+    document.getElementById('checkinExpired').classList.add('hidden');
+    document.getElementById('checkinSetup').classList.remove('hidden');
+    toast("Checked in — glad you're safe.");
+  }
+  function expireCheckin(){
+    document.getElementById('checkinActive').classList.add('hidden');
+    document.getElementById('checkinExpired').classList.remove('hidden');
+    if(!alertActive){ triggerAlert('phone'); }
+  }
+  function confirmSendFromExpiry(){
+    if(!alertActive){ triggerAlert('phone'); } else { sendSmsToPrimary(); }
+    document.getElementById('checkinExpired').classList.add('hidden');
+    document.getElementById('checkinSetup').classList.remove('hidden');
+  }
+
+  // init
+  paintIcons(document);
+  renderContacts();
+  renderHistory();
+  refreshStatusPill();
+  updateSilentHint();
+</script>
+
+</body>
+</html>
